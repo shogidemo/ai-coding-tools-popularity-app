@@ -1,0 +1,41 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(date:*)",
+      "Bash(ls:*)",
+      "Bash(mkdir:*)",
+      "Bash(mkdir -p:*)",
+      "Bash(mv:*)",
+      "Bash(git diff:*)",
+      "Bash(git commit:*)",
+      "Bash(git fetch:*)",
+      "Bash(git log:*)",
+      "Bash(git pull)",
+      "Bash(git push)",
+      "Bash(git status)",
+      "Bash(gh api:*)",
+      "Bash(gh pr:*)",
+      "Bash(npm:*)",
+      "Bash(npx:*)",
+      "Bash(node:*)",
+      "Skill(ask-codex)"
+    ],
+    "deny": [
+      "Bash(rm -rf:*)",
+      "Bash(reboot)",
+      "Bash(shutdown:*)",
+      "Bash(git commit -a:*)",
+      "Bash(git commit --all:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Read(.env)",
+      "Read(.env.*)"
+    ],
+    "defaultMode": "plan"
+  },
+  "env": {
+    "CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR": "1",
+    "BASH_DEFAULT_TIMEOUT_MS": "60000"
+  },
+  "plansDirectory": "./plans"
+}
