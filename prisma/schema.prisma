@@ -1,0 +1,41 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("POSTGRES_PRISMA_URL")
+  directUrl = env("POSTGRES_URL_NON_POOLING")
+}
+
+model Tool {
+  id          String        @id @db.VarChar(50)
+  name        String        @db.VarChar(100)
+  category    String        @db.VarChar(50)
+  description String?       @db.Text
+  website     String?       @db.VarChar(255)
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+  metrics     DailyMetric[]
+
+  @@map("tools")
+}
+
+model DailyMetric {
+  id             Int      @id @default(autoincrement())
+  toolId         String   @map("tool_id") @db.VarChar(50)
+  date           DateTime @db.Date
+  githubStars    Int?     @map("github_stars")
+  githubForks    Int?     @map("github_forks")
+  vscodeInstalls Int?     @map("vscode_installs")
+  npmDownloads   Int?     @map("npm_downloads")
+  pypiDownloads  Int?     @map("pypi_downloads")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  tool Tool @relation(fields: [toolId], references: [id], onDelete: Cascade)
+
+  @@unique([toolId, date])
+  @@index([toolId])
+  @@index([date])
+  @@map("daily_metrics")
+}
