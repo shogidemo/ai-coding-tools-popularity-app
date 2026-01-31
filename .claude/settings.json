@@ -18,6 +18,8 @@
       "Bash(npm:*)",
       "Bash(npx:*)",
       "Bash(node:*)",
+      "Bash(codex exec:*)",
+      "Bash(git diff | codex exec:*)",
       "Skill(ask-codex)"
     ],
     "deny": [
