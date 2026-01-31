@@ -18,7 +18,8 @@
       "Bash(npm:*)",
       "Bash(npx:*)",
       "Bash(node:*)",
-      "Skill(ask-codex)"
+      "Skill(ask-codex)",
+      "codex excec -m * -c *"
     ],
     "deny": [
       "Bash(rm -rf:*)",
