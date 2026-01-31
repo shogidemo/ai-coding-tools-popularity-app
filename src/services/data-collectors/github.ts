@@ -1,3 +1,6 @@
+import { logger } from "@/lib/logger";
+import { API_CONFIG, API_URLS } from "@/lib/constants";
+
 export interface GitHubRepoStats {
   stars: number;
   forks: number;
@@ -11,8 +14,6 @@ export interface GitHubCollectorResult {
   error?: string;
 }
 
-const GITHUB_API_BASE = "https://api.github.com";
-
 export async function fetchGitHubRepoStats(
   owner: string,
   repo: string
@@ -20,14 +21,14 @@ export async function fetchGitHubRepoStats(
   const token = process.env.GITHUB_TOKEN;
 
   if (!token) {
-    console.warn(
+    logger.warn(
       "GITHUB_TOKEN not set. API calls may be rate limited (60 req/hour)."
     );
   }
 
   const headers: HeadersInit = {
     Accept: "application/vnd.github.v3+json",
-    "User-Agent": "ai-coding-tools-popularity",
+    "User-Agent": API_CONFIG.USER_AGENT,
   };
 
   if (token) {
@@ -35,9 +36,9 @@ export async function fetchGitHubRepoStats(
   }
 
   try {
-    const response = await fetch(`${GITHUB_API_BASE}/repos/${owner}/${repo}`, {
+    const response = await fetch(`${API_URLS.GITHUB}/repos/${owner}/${repo}`, {
       headers,
-      next: { revalidate: 3600 }, // Cache for 1 hour
+      next: { revalidate: API_CONFIG.DEFAULT_CACHE_TTL },
     });
 
     if (!response.ok) {
@@ -87,14 +88,14 @@ export async function checkGitHubRateLimit(): Promise<{
 
   const headers: HeadersInit = {
     Accept: "application/vnd.github.v3+json",
-    "User-Agent": "ai-coding-tools-popularity",
+    "User-Agent": API_CONFIG.USER_AGENT,
   };
 
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(`${GITHUB_API_BASE}/rate_limit`, { headers });
+  const response = await fetch(`${API_URLS.GITHUB}/rate_limit`, { headers });
   const data = await response.json();
 
   return {

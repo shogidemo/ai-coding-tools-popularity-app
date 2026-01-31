@@ -1,3 +1,5 @@
+import { API_CONFIG, API_URLS } from "@/lib/constants";
+
 export interface VSCodeExtensionStats {
   installs: number;
   averageRating: number;
@@ -9,9 +11,6 @@ export interface VSCodeCollectorResult {
   data?: VSCodeExtensionStats;
   error?: string;
 }
-
-const VSCODE_API_BASE =
-  "https://marketplace.visualstudio.com/_apis/public/gallery";
 
 /**
  * Fetch VS Code Marketplace extension stats
@@ -26,12 +25,12 @@ export async function fetchVSCodeExtensionStats(
   const extensionId = `${publisher}.${extensionName}`;
 
   try {
-    const response = await fetch(`${VSCODE_API_BASE}/extensionquery`, {
+    const response = await fetch(`${API_URLS.VSCODE_MARKETPLACE}/extensionquery`, {
       method: "POST",
       headers: {
         Accept: "application/json;api-version=7.2-preview.1",
         "Content-Type": "application/json",
-        "User-Agent": "ai-coding-tools-popularity",
+        "User-Agent": API_CONFIG.USER_AGENT,
       },
       body: JSON.stringify({
         filters: [
@@ -46,7 +45,7 @@ export async function fetchVSCodeExtensionStats(
         ],
         flags: 914, // IncludeStatistics + IncludeVersions
       }),
-      next: { revalidate: 3600 },
+      next: { revalidate: API_CONFIG.DEFAULT_CACHE_TTL },
     });
 
     if (!response.ok) {

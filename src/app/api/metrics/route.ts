@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { TOOL_DEFINITIONS, CATEGORY_LABELS } from "@/lib/tool-definitions";
+import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
@@ -92,7 +93,9 @@ export async function GET() {
       lastUpdated: tools[0]?.metrics[0]?.date.toISOString() || null,
     });
   } catch (error) {
-    console.error("Failed to fetch metrics:", error);
+    logger.error("Failed to fetch metrics", {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return NextResponse.json(
       {
         success: false,

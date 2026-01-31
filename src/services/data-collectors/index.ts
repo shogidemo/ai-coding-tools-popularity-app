@@ -2,6 +2,8 @@ import {
   TOOL_DEFINITIONS,
   type ToolDefinition,
 } from "@/lib/tool-definitions";
+import { logger } from "@/lib/logger";
+import { API_CONFIG } from "@/lib/constants";
 import { fetchGitHubRepoStats } from "./github";
 import { fetchNpmDownloads } from "./npm";
 import { fetchVSCodeExtensionStats } from "./vscode-marketplace";
@@ -89,12 +91,19 @@ export async function collectAllMetrics(): Promise<CollectedMetrics[]> {
 
   // Process tools sequentially to avoid rate limiting
   for (const tool of TOOL_DEFINITIONS) {
-    console.log(`Collecting metrics for ${tool.name}...`);
+    logger.info(`Collecting metrics for ${tool.name}...`, { toolId: tool.id });
     const metrics = await collectMetricsForTool(tool);
     results.push(metrics);
 
+    if (metrics.errors.length > 0) {
+      logger.warn(`Errors collecting metrics for ${tool.name}`, {
+        toolId: tool.id,
+        errors: metrics.errors,
+      });
+    }
+
     // Small delay between requests to be respectful of APIs
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await new Promise((resolve) => setTimeout(resolve, API_CONFIG.REQUEST_DELAY_MS));
   }
 
   return results;

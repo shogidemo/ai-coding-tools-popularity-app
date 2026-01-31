@@ -1,3 +1,5 @@
+import { API_CONFIG, API_URLS } from "@/lib/constants";
+
 export interface NpmDownloadStats {
   downloads: number;
   start: string;
@@ -10,8 +12,6 @@ export interface NpmCollectorResult {
   data?: NpmDownloadStats;
   error?: string;
 }
-
-const NPM_API_BASE = "https://api.npmjs.org";
 
 /**
  * Fetch npm download stats for a package
@@ -27,13 +27,13 @@ export async function fetchNpmDownloads(
 
   try {
     const response = await fetch(
-      `${NPM_API_BASE}/downloads/point/${period}/${encodedPackage}`,
+      `${API_URLS.NPM}/downloads/point/${period}/${encodedPackage}`,
       {
         headers: {
           Accept: "application/json",
-          "User-Agent": "ai-coding-tools-popularity",
+          "User-Agent": API_CONFIG.USER_AGENT,
         },
-        next: { revalidate: 3600 }, // Cache for 1 hour
+        next: { revalidate: API_CONFIG.DEFAULT_CACHE_TTL },
       }
     );
 
@@ -84,13 +84,13 @@ export async function fetchNpmDownloadsRange(
 
   try {
     const response = await fetch(
-      `${NPM_API_BASE}/downloads/point/${startDate}:${endDate}/${encodedPackage}`,
+      `${API_URLS.NPM}/downloads/point/${startDate}:${endDate}/${encodedPackage}`,
       {
         headers: {
           Accept: "application/json",
-          "User-Agent": "ai-coding-tools-popularity",
+          "User-Agent": API_CONFIG.USER_AGENT,
         },
-        next: { revalidate: 3600 },
+        next: { revalidate: API_CONFIG.DEFAULT_CACHE_TTL },
       }
     );
 

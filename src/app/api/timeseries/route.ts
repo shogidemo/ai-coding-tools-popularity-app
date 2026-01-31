@@ -1,7 +1,36 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
+
+/** 日付形式（YYYY-MM-DD）のバリデーション */
+const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+
+/** クエリパラメータのスキーマ */
+const querySchema = z.object({
+  toolIds: z
+    .string()
+    .optional()
+    .transform((val) => (val ? val.split(",").filter(Boolean) : undefined)),
+  from: z
+    .string()
+    .regex(dateRegex, "Invalid date format. Use YYYY-MM-DD")
+    .optional()
+    .refine(
+      (val) => !val || !isNaN(Date.parse(val)),
+      "Invalid date value"
+    ),
+  to: z
+    .string()
+    .regex(dateRegex, "Invalid date format. Use YYYY-MM-DD")
+    .optional()
+    .refine(
+      (val) => !val || !isNaN(Date.parse(val)),
+      "Invalid date value"
+    ),
+});
 
 /**
  * GET /api/timeseries
@@ -16,13 +45,30 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
 
-    // Parse tool IDs
-    const toolIdsParam = searchParams.get("toolIds");
-    const toolIds = toolIdsParam ? toolIdsParam.split(",") : undefined;
+    // パラメータのバリデーション
+    const parseResult = querySchema.safeParse({
+      toolIds: searchParams.get("toolIds") ?? undefined,
+      from: searchParams.get("from") ?? undefined,
+      to: searchParams.get("to") ?? undefined,
+    });
 
-    // Parse date range
-    const fromParam = searchParams.get("from");
-    const toParam = searchParams.get("to");
+    if (!parseResult.success) {
+      const errors = parseResult.error.issues.map((e) => ({
+        field: String(e.path.join(".")),
+        message: e.message,
+      }));
+      logger.warn("Invalid timeseries query parameters", { errors });
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Invalid query parameters",
+          details: errors,
+        },
+        { status: 400 }
+      );
+    }
+
+    const { toolIds, from: fromParam, to: toParam } = parseResult.data;
 
     const toDate = toParam ? new Date(toParam) : new Date();
     toDate.setUTCHours(23, 59, 59, 999);
@@ -31,6 +77,17 @@ export async function GET(request: NextRequest) {
       ? new Date(fromParam)
       : new Date(toDate.getTime() - 30 * 24 * 60 * 60 * 1000);
     fromDate.setUTCHours(0, 0, 0, 0);
+
+    // 日付範囲の妥当性チェック
+    if (fromDate > toDate) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "'from' date must be before or equal to 'to' date",
+        },
+        { status: 400 }
+      );
+    }
 
     // Fetch metrics
     const metrics = await prisma.dailyMetric.findMany({
@@ -98,7 +155,9 @@ export async function GET(request: NextRequest) {
       data: grouped,
     });
   } catch (error) {
-    console.error("Failed to fetch timeseries:", error);
+    logger.error("Failed to fetch timeseries", {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return NextResponse.json(
       {
         success: false,

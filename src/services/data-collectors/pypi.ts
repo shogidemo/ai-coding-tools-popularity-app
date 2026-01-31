@@ -1,3 +1,5 @@
+import { API_CONFIG, API_URLS } from "@/lib/constants";
+
 export interface PyPIDownloadStats {
   downloads: number;
   package: string;
@@ -9,8 +11,6 @@ export interface PyPICollectorResult {
   error?: string;
 }
 
-const PYPI_STATS_API_BASE = "https://pypistats.org/api";
-
 /**
  * Fetch PyPI download stats for a package
  * Note: pypistats.org has IP-based rate limiting
@@ -21,13 +21,13 @@ export async function fetchPyPIDownloads(
 ): Promise<PyPICollectorResult> {
   try {
     const response = await fetch(
-      `${PYPI_STATS_API_BASE}/packages/${packageName}/recent?period=week`,
+      `${API_URLS.PYPI_STATS}/packages/${packageName}/recent?period=week`,
       {
         headers: {
           Accept: "application/json",
-          "User-Agent": "ai-coding-tools-popularity",
+          "User-Agent": API_CONFIG.USER_AGENT,
         },
-        next: { revalidate: 3600 },
+        next: { revalidate: API_CONFIG.DEFAULT_CACHE_TTL },
       }
     );
 
@@ -76,13 +76,13 @@ export async function fetchPyPIOverallStats(
 ): Promise<PyPICollectorResult> {
   try {
     const response = await fetch(
-      `${PYPI_STATS_API_BASE}/packages/${packageName}/overall`,
+      `${API_URLS.PYPI_STATS}/packages/${packageName}/overall`,
       {
         headers: {
           Accept: "application/json",
-          "User-Agent": "ai-coding-tools-popularity",
+          "User-Agent": API_CONFIG.USER_AGENT,
         },
-        next: { revalidate: 3600 },
+        next: { revalidate: API_CONFIG.DEFAULT_CACHE_TTL },
       }
     );
 

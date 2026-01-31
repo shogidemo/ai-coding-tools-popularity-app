@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { TOOL_DEFINITIONS } from "@/lib/tool-definitions";
 import { collectAllMetrics } from "@/services/data-collectors";
+import { logger } from "@/lib/logger";
+import { isProduction } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60; // Allow up to 60 seconds for collection
@@ -16,12 +18,25 @@ export async function POST(request: NextRequest) {
   const authHeader = request.headers.get("authorization");
   const cronSecret = process.env.CRON_SECRET;
 
+  // 本番環境ではCRON_SECRETが必須
+  if (isProduction() && !cronSecret) {
+    logger.error("CRON_SECRET is not configured in production environment");
+    return NextResponse.json(
+      { error: "Server configuration error: CRON_SECRET is not set" },
+      { status: 500 }
+    );
+  }
+
+  // CRON_SECRETが設定されている場合は認証を検証
   if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+    logger.warn("Unauthorized cron access attempt", {
+      hasAuthHeader: Boolean(authHeader),
+    });
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   try {
-    console.log("Starting daily metrics collection...");
+    logger.info("Starting daily metrics collection...");
 
     // Ensure all tools exist in database
     await ensureToolsExist();
@@ -84,9 +99,7 @@ export async function POST(request: NextRequest) {
     const successCount = results.filter((r) => r.success).length;
     const errorCount = results.filter((r) => !r.success).length;
 
-    console.log(
-      `Collection complete: ${successCount} success, ${errorCount} errors`
-    );
+    logger.info("Collection complete", { successCount, errorCount });
 
     return NextResponse.json({
       success: true,
@@ -96,7 +109,9 @@ export async function POST(request: NextRequest) {
       details: results,
     });
   } catch (error) {
-    console.error("Collection failed:", error);
+    logger.error("Collection failed", {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return NextResponse.json(
       {
         success: false,
