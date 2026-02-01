@@ -13,7 +13,7 @@ export class DashboardPage {
     this.heading = page.getByRole('heading', { name: 'AI Coding Tools Popularity Dashboard' })
     this.categoryFilter = page.locator('button').filter({ hasText: /All Tools|Editor Integrated|CLI/ })
     this.toolCards = page.locator('[class*="rounded-lg"]').filter({ hasText: /GitHub Stars|VS Code Installs/ })
-    this.comparisonCharts = page.locator('text=Comparison Charts').locator('..')
+    this.comparisonCharts = page.getByRole('heading', { name: 'Comparison Charts' }).locator('..')
     this.loadingIndicator = page.locator('.animate-pulse')
   }
 
@@ -26,7 +26,7 @@ export class DashboardPage {
     // どちらかが先に満たされれば成功
     await Promise.race([
       this.loadingIndicator.waitFor({ state: 'hidden', timeout: 30000 }),
-      this.page.locator('text=Comparison Charts').waitFor({ state: 'visible', timeout: 30000 }),
+      this.page.getByRole('heading', { name: 'Comparison Charts' }).waitFor({ state: 'visible', timeout: 30000 }),
     ])
   }
 

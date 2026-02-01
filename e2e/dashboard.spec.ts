@@ -19,11 +19,11 @@ test.describe('Dashboard E2E Tests', () => {
 
   test('比較チャートセクションが表示される', async ({ page }) => {
     await dashboard.waitForDataLoaded()
-    await expect(page.locator('text=Comparison Charts')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Comparison Charts' })).toBeVisible()
   })
 
   test('All Toolsセクションが表示される', async ({ page }) => {
     await dashboard.waitForDataLoaded()
-    await expect(page.locator('text=All Tools')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'All Tools' })).toBeVisible()
   })
 })
