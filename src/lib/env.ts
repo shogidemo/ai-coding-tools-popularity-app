@@ -4,8 +4,12 @@ import { z } from 'zod'
  * 環境変数のスキーマ定義
  */
 const envSchema = z.object({
-  // データベース接続（必須）
-  DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
+  // Vercel Postgres 接続URL（POSTGRES_PRISMA_URLまたはDATABASE_URLのどちらか必須）
+  POSTGRES_PRISMA_URL: z.string().optional(),
+  DATABASE_URL: z.string().optional(),
+
+  // Vercel Postgres 直接接続URL（マイグレーション用、オプション）
+  POSTGRES_URL_NON_POOLING: z.string().optional(),
 
   // GitHub API トークン（オプション - レート制限緩和用）
   GITHUB_TOKEN: z.string().optional(),
@@ -15,6 +19,14 @@ const envSchema = z.object({
 
   // Node環境
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+}).superRefine((data, ctx) => {
+  if (!data.POSTGRES_PRISMA_URL && !data.DATABASE_URL) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'POSTGRES_PRISMA_URL または DATABASE_URL のいずれかが必要です',
+      path: ['POSTGRES_PRISMA_URL'],
+    })
+  }
 })
 
 export type Env = z.infer<typeof envSchema>
